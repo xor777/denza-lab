@@ -2,7 +2,7 @@
 
 ## Current state
 
-Updated 2026-11-19. Static firmware evidence and local checks do not establish recovery on a
+Updated 2026-11-21. Static firmware evidence and local checks do not establish recovery on a
 currently inaccessible vehicle.
 
 | Claim | Status | Section |
@@ -32,7 +32,7 @@ currently inaccessible vehicle.
 | A blocked dashboard has a gate once the first check is over: a restore under way (`Connecting`, and `Restored` until the check says trusted) shows «Восстановление доступа» with the ring and the door to «Сервис», and a re-check keeps the gate that is up (a reset of the one-shot latch included, with the dialog's words kept and the gate's button inactive while the ring turns); `Connecting` ends when the network changes. A restore that failed on a network is not restarted by passive hints on that network for 10 minutes; the screen coming on, Wi-Fi coming back and a press on the gate do restart it. Until then (0.7.x) the gate was hidden during `Connecting` and attempts followed each other back to back. **Superseded 2026-11-19:** a look that read the switch off outranks every restore state, and an attempt that inherits `Connecting` and ends early leaves it standing ([Known limits](#known-limits-2026-11-19)) | code and unit tests, 2026-11-19; not on a car; the defect read from the code against a field report of 0.7.x on newer firmware, not reproduced on a car, the reported car's readings not seen | [The gate hidden while a restore connects](#the-gate-hidden-while-a-restore-connects-field-report-2026-11-19) |
 | Accessibility cannot guarantee access to a completely hidden authorization window | firmware | [Dipilot identity rescue](#dipilot-identity-rescue-local-review-2026-10-08) |
 | Automatic restoration is on by default, uses the existing RSA key over STLS and rejoins runtime recovery. The two candidates a comparison found are implemented: the accessibility service is made ready in-process before the network dialog is raised, and a dialog wave writes once and its retries read, under the 10-minute cooldown. No car acceptance yet | code and unit tests, 2026-11-19; not on a car | [Autonomous restore](#autonomous-restore-implementation-2026-10-08), [Comparison](#recovery-path-comparison-2026-11-19) |
-| Wireless recovery requires an already authorized key; a remembered successful connection does not make that trust permanent | firmware | [Reopening 5555](#reopening-5555-through-wireless-debugging) |
+| Wireless recovery requires an already authorized key. A remembered successful connection does not make that trust permanent. The reference IVI firmware contains the modules for a direct system route to the ADB switch screen | firmware + static review | [Reopening 5555](#reopening-5555-through-wireless-debugging), [Direct system route](#direct-system-route-to-the-adb-switch-screen-2026-11-21) |
 | «Сервис → Восстановление ADB» says whether there is access, what the first look after the last boot found and what the restore did, from a per-boot record a later open-port check does not overwrite; «Технические сведения» has one «Восстановление ADB» section with every reading once | code, emulator boards; on the car since 2026-10-18 18:18, record written, first reading after a reboot pending | [The page after a boot](#the-page-after-a-boot-2026-10-18) |
 
 ## Contents
@@ -51,6 +51,7 @@ currently inaccessible vehicle.
 - [The prompt is never drawn on this car](#the-prompt-is-never-drawn-on-this-car-live-2026-08-29)
 - [How ADB authorization actually works on DiLink 5.1](#how-adb-authorization-actually-works-on-dilink-51-corpus-2026-08-29)
 - [Port 5555 after a reboot](#port-5555-after-a-reboot-and-reopening-it-through-wireless-debugging-corpus-2026-10-06)
+  - [Direct system route to the ADB switch screen](#direct-system-route-to-the-adb-switch-screen-2026-11-21)
 - [Autonomous restore](#autonomous-restore-implementation-2026-10-08)
   - [The page after a boot](#the-page-after-a-boot-2026-10-18)
   - [The gate hidden while a restore connects](#the-gate-hidden-while-a-restore-connects-field-report-2026-11-19)
@@ -1002,6 +1003,19 @@ failure. The section is a model of its own (`AdbPortRestoreState`, `AdbPortReado
 
 The rule for the car follows from the preconditions: a build that holds the permission has to be
 on the car before such an OTA is installed.
+
+### Direct system route to the ADB switch screen (2026-11-21)
+
+The direct route establishes the engineering menu's verification state and
+requests the ADB switch screen through BYD's system diagnostics. The target is
+`com.byd.byddevelopmenttools.LogControlAndTestToolsActivity`, the **LOG control /
+Test tools** screen with the USB and wireless ADB switches. Its manifest declares
+`android:exported="false"`, so the launch relies on a system component.
+
+Both module markers required by the route are present in the Development Tools
+and diagnostic components of IVI build `34.1.33.2605218.1`. The evidence comes
+from static review. On-vehicle confirmation is pending. Opening the screen,
+turning on ADB, and authorizing an ADB key are separate operations.
 
 ## Autonomous restore implementation (2026-10-08)
 
