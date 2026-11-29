@@ -523,7 +523,6 @@ class ParamPageTest {
         var closed = 0
         override fun shell(command: String): String {
             commands += command
-            if (command.startsWith("getprop")) return "170\n"
             if (fail) throw IOException("shell gone")
             if (command.startsWith("echo @@extra:")) return "@@extra:soc\nResult: Parcel(00000000 %08x   '........')\n".format(61f.toBits())
             return "Result: Parcel(00000000 %08x   '........')\n".format(61.5f.toBits())
@@ -544,17 +543,18 @@ class ParamPageTest {
         )
         poller.start()
         runCurrent()
-        assertEquals(listOf("getprop persist.sys.AutoType", dev.denza.apps.feature.diagnostics.DiagnosticExtraReader.command), shell.commands)
+        // the batch first, on whatever model: no check of the car before it
+        assertEquals(listOf(dev.denza.apps.feature.diagnostics.DiagnosticExtraReader.command), shell.commands)
         assertEquals(61.0, poller.latest.values.getValue(DiagnosticExtra.SOC), 0.0)
         advanceTimeBy(1_000)
-        assertEquals(2, shell.commands.size)
+        assertEquals(1, shell.commands.size)
 
         val get = SignalGet.of(DiagnosticExtra.SOC)
         poller.focus(get)
         runCurrent()
         advanceTimeBy(1_000)
         runCurrent()
-        val focused = shell.commands.drop(2)
+        val focused = shell.commands.drop(1)
         assertEquals(11, focused.size)
         assertTrue(focused.all { it == get.command })
         val readings = poller.drain()
@@ -573,7 +573,7 @@ class ParamPageTest {
         assertEquals(failed, shell.commands.size)
         shell.fail = false
         advanceTimeBy(300)
-        assertEquals(listOf("getprop persist.sys.AutoType", get.command), shell.commands.drop(failed).take(2))
+        assertEquals(listOf(get.command), shell.commands.drop(failed).take(1))
 
         // No focus: the batch at once, then every five seconds.
         poller.focus(null)

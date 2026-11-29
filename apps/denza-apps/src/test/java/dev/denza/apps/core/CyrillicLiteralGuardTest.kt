@@ -333,7 +333,7 @@ private val PENDING = allow(
  * «Сервис → Диагностика», the scanner, Russian but for its chrome (the rail, the tabs, the titles,
  * the scan button and the link, in `strings.xml` as `diag_*`). The 68 blocks' names of the catalog,
  * the code descriptions, the schemes', tables' and report's words stay Russian until each file's
- * words move; the section is offered only on the Z9GT (`DiagnosticsCar`).
+ * words move.
  */
 private val SCANNER = allow(
     Reason.PENDING,

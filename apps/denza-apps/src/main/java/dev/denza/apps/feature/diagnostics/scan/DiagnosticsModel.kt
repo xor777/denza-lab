@@ -548,7 +548,7 @@ internal enum class LinkState {
     NO_ACCESS,
     /** The stock diagnostic manager, another reader or foreign traffic holds the channel. */
     BUSY,
-    /** Not profile 170, not in P or not at 0 km/h. */
+    /** Not in P or not at 0 km/h. */
     NOT_PARKED,
     LOST,
 }

@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -31,7 +30,6 @@ import dev.denza.apps.feature.adb.AdbAccessView
 import dev.denza.apps.feature.adb.AdbStartupGatePolicy
 import dev.denza.apps.feature.cluster.ClusterDisplayResolver
 import dev.denza.apps.feature.diagnostics.DiagnosticsAgreement
-import dev.denza.apps.feature.diagnostics.DiagnosticsCar
 import dev.denza.apps.feature.diagnostics.DiagnosticsDoor
 import dev.denza.apps.feature.diagnostics.ui.AgreementWindow
 import dev.denza.apps.feature.diagnostics.ui.DiagnosticsSection
@@ -57,9 +55,6 @@ import dev.denza.apps.ui.components.DenzaTileTone
 import dev.denza.apps.ui.dashboard.DashboardTile
 import dev.denza.apps.ui.dashboard.DashboardTiles
 import dev.denza.apps.ui.dashboard.TileId
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 /**
  * Where in the service panel the driver is: the answer, one of the two pages behind it, or the
@@ -81,6 +76,21 @@ internal enum class ServicePage {
 
     /** What this page opens over the panel: on [DIAGNOSTICS] the section or the window before it, else nothing. */
     fun door(agreed: Boolean): DiagnosticsDoor? = if (this == DIAGNOSTICS) DiagnosticsDoor.of(agreed) else null
+
+    companion object {
+        /**
+         * The pages the panel's rows lead to, in order; the journal only through [TECHNICAL]. «Диагностика»
+         * leads on every car: the section only reads, so on a model its Z9GT catalog does not describe the
+         * cost is a block that does not answer (decided on 2026-11-29; until then the row stood on the
+         * Z9GT alone). [warnings] is the parked recorder's row, in a `-Pwarnings` build with its journal.
+         */
+        fun rows(warnings: Boolean): List<ServicePage> = listOfNotNull(
+            DIAGNOSTICS,
+            RESTORE, MOBILE_INTERNET,
+            WARNINGS.takeIf { warnings },
+            SCREEN, TECHNICAL,
+        )
+    }
 }
 
 /**
@@ -162,8 +172,7 @@ internal data class ServiceModel(
  * [firstPage] opens it on a page - the debug build's boards of the pages - [firstPageAtEnd] scrolled
  * to that page's end (the board of the technical page's split section), and [version] is the
  * foot's words, the build's own unless a board says otherwise. [nowMs] is the clock the restore's
- * times are said from («сегодня в 08:11»), a board's own on a board. [autoType] is the car's model,
- * read as the panel opens ([DiagnosticsCar]), a board's own on a board.
+ * times are said from («сегодня в 08:11»), a board's own on a board.
  */
 @Composable
 internal fun ServicePanel(
@@ -183,21 +192,8 @@ internal fun ServicePanel(
     trafficMonitorFixture: TrafficMonitorSnapshot? = null,
     warningsFixture: WarningsView? = null,
     onSelectLanguage: (AppLanguage) -> Unit = {},
-    autoType: () -> String? = DiagnosticsCar::autoType,
 ) {
     LaunchedEffect(Unit) { onOpenService() }
-    // The car's model off the main thread - its route may be a process - and bounded: the row is absent while the
-    // car is not known and appears once it is, without leaving the panel (DiagnosticsCar).
-    val diagnostics by produceState(DiagnosticsCar.offered(DiagnosticsCar.known), autoType) {
-        for (attempt in 1..AUTO_TYPE_TRIES) {
-            val type = withContext(Dispatchers.IO) { autoType() }
-            if (type != null) {
-                value = DiagnosticsCar.offered(type)
-                break
-            }
-            delay(AUTO_TYPE_RETRY_MS)
-        }
-    }
     // The warning recorder is parked outside a `-Pwarnings` build (build.gradle.kts): no row, and the
     // journal is not opened. A board brings its own record for the page's boards.
     val warnings = warningsFixture ?: if (BuildConfig.WARNINGS) rememberWarnings() else null
@@ -257,7 +253,6 @@ internal fun ServicePanel(
                     nowMs = nowMs,
                     warnings = warnings,
                     onSelectLanguage = onSelectLanguage,
-                    diagnostics = diagnostics,
                 )
             }
             ServicePage.SCREEN -> {
@@ -302,7 +297,6 @@ private fun ServiceMain(
     nowMs: () -> Long,
     warnings: WarningsView?,
     onSelectLanguage: (AppLanguage) -> Unit,
-    diagnostics: Boolean,
 ) {
     val model = remember(state) { ServiceModel.of(state) }
     val adb = state.adbRescue
@@ -341,14 +335,7 @@ private fun ServiceMain(
         }
     }
     LanguageRow(onSelectLanguage)
-    // The diagnostic section only on the car its catalog was made for (DiagnosticsCar).
-    val pages = listOfNotNull(
-        ServicePage.DIAGNOSTICS.takeIf { diagnostics },
-        ServicePage.RESTORE, ServicePage.MOBILE_INTERNET,
-        ServicePage.WARNINGS.takeIf { BuildConfig.WARNINGS && warnings != null },
-        ServicePage.SCREEN, ServicePage.TECHNICAL,
-    )
-    DenzaChoiceGroup(pages) { target ->
+    DenzaChoiceGroup(ServicePage.rows(warnings = BuildConfig.WARNINGS && warnings != null)) { target ->
         when (target) {
             ServicePage.DIAGNOSTICS -> DenzaChoiceRow(
                 title = AppText.s(R.string.service_diagnostics),
@@ -514,7 +501,3 @@ private const val JOURNAL_ROW = "journal"
 
 /** Between the access buttons, as the board's stack draws them. */
 private const val BUTTON_GAP = 12f
-
-/** How often, and how far apart, «Сервис» asks for the car's model while it is not known. */
-private const val AUTO_TYPE_TRIES = 12
-private const val AUTO_TYPE_RETRY_MS = 5_000L

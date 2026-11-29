@@ -36,7 +36,6 @@ class PackLiveTest {
         var spent = 0L
         var fail = false
         override fun shell(command: String): String {
-            if (command.startsWith("getprop")) return "170\n"
             commands += command
             if (fail) throw IOException("shell gone")
             spent += cost
@@ -45,28 +44,26 @@ class PackLiveTest {
         override fun close() {}
     }
 
-    /** A shell that refuses once closed, as the car's does, and runs [duringCheck] while its profile check waits. */
-    private class CheckedShell(val name: String, private val duringCheck: () -> Unit = {}) : ExtrasShell {
+    /** A shell that refuses once closed, as the car's does, and runs [duringFirst] while its first command waits. */
+    private class CheckedShell(val name: String, private val duringFirst: () -> Unit = {}) : ExtrasShell {
         val commands = mutableListOf<String>()
         var closed = 0
         override fun shell(command: String): String {
             if (closed > 0) throw IOException("$name closed")
             commands += command
-            if (command.startsWith("getprop")) {
-                duringCheck()
-                return "170\n"
-            }
+            if (commands.size == 1) duringFirst()
             return "@@extra:soc\nResult: Parcel(00000000 %08x   '........')\n".format(74f.toBits())
         }
         override fun close() { closed++ }
     }
 
     /**
-     * The section left - and entered again - while the readings' shell checks the car's profile: the shell of the
-     * run that was stopped is closed and asks nothing more; the next run's shell is its own, and stays open.
+     * The section left - and entered again - while the readings' shell waits for its first batch: the shell of the
+     * run that was stopped is closed and asks nothing more, and its late answer is not kept; the next run's shell
+     * is its own, and stays open.
      */
     @Test
-    fun aStopDuringTheProfileCheckClosesThatShellAndNotTheNextOne() = runTest {
+    fun aStopDuringTheFirstBatchClosesThatShellAndNotTheNextOne() = runTest {
         lateinit var poller: ExtrasPoller
         val first = CheckedShell("first") { poller.stop(); poller.start() }
         val second = CheckedShell("second")
@@ -83,9 +80,9 @@ class PackLiveTest {
         runCurrent()
 
         assertTrue("the stopped run's shell is closed", first.closed > 0)
-        assertEquals("it asked nothing after its check", 1, first.commands.size)
+        assertEquals("it asked nothing after its batch", 1, first.commands.size)
         assertEquals("the next run's shell stays open", 0, second.closed)
-        assertEquals(2, second.commands.size)
+        assertEquals(1, second.commands.size)
         assertEquals(74.0, poller.latest.values.getValue(DiagnosticExtra.SOC), 0.0)
         poller.stop()
         assertTrue(second.closed > 0)

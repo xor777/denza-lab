@@ -119,7 +119,7 @@ internal object DiagnosticBusLines {
 
     /** What the app makes of an `END err` code; the table in architecture 3.3. */
     fun failure(refusal: HelperRefusal): DiagFailure = when (refusal.code) {
-        "GUARD_PROFILE", "GUARD_PARK", "GUARD_SPEED" -> DiagFailure.NotParked(refusal.message.orEmpty())
+        "GUARD_PARK", "GUARD_SPEED" -> DiagFailure.NotParked(refusal.message.orEmpty())
         "LOCK_BUSY", "MANAGER_BUSY", "FOREIGN_TRAFFIC" -> DiagFailure.ChannelBusy(refusal.message.orEmpty())
         "FRAME_SHAPE", "TRANSPORT_REJECTED", "HELPER_FAILED" -> DiagFailure.ChannelLost(refusal)
         "REFUSED", "WRONG_UID" -> DiagFailure.Refused(refusal.message.orEmpty())

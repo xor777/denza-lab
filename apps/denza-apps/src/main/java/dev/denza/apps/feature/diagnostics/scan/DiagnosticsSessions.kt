@@ -6,7 +6,6 @@ import android.os.SystemClock
 import android.util.Log
 import dev.denza.apps.adb.DenzaLocalAdb
 import dev.denza.apps.feature.diagnostics.DiagnosticExtraReader
-import dev.denza.apps.feature.diagnostics.DiagnosticsCar
 import dev.denza.apps.feature.diagnostics.DiagnosticExtras
 import dev.denza.apps.feature.diagnostics.ExtraPage
 import dev.denza.apps.feature.diagnostics.bus.ResidentDiagnosticBus
@@ -128,9 +127,10 @@ internal class AdbExtrasShell(private val session: LocalAdbClient.PersistentShel
 
 /**
  * The `autoservice` GET batch of the system screens, as the retired window read it: one persistent
- * shell, profile 170 checked once per shell, [DiagnosticExtraReader.command] every five seconds,
- * values good for [DiagnosticExtras.STALE_MS]. A failed read closes the shell; the next round opens
- * a new one five seconds later, never sooner.
+ * shell, [DiagnosticExtraReader.command] every five seconds, values good for
+ * [DiagnosticExtras.STALE_MS]. A failed read closes the shell; the next round opens a new one five
+ * seconds later, never sooner. It asks on every model: the GETs were qualified on the Z9GT, and on
+ * a car that answers one outside its range the reading is «н/д» (2026-11-29).
  *
  * **Focused** ([focus], architecture 6.2): while a parameter page shows a GET of its own, only that
  * GET is sent, one every [FOCUS_PERIOD_MS] from the start of one to the start of the next (back to
@@ -229,10 +229,6 @@ internal class ExtrasPoller(
                     val s = mine ?: open().also { opened ->
                         adopt(me, opened)
                         mine = opened
-                        val profile = opened.shell("getprop persist.sys.AutoType").trim()
-                        if (profile != DiagnosticsCar.AUTO_TYPE) {
-                            throw IllegalStateException("profile $profile, readings are qualified for ${DiagnosticsCar.AUTO_TYPE}")
-                        }
                     }
                     if (get == null) {
                         val output = s.shell(DiagnosticExtraReader.command(pages))

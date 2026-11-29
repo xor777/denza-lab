@@ -119,7 +119,7 @@ class CabinExtrasTest {
         val commands = mutableListOf<String>()
         override fun shell(command: String): String {
             commands += command
-            return if (command.startsWith("getprop")) "170\n" else "@@extra:hud\nResult: Parcel(00000000 00000001   '........')\n"
+            return "@@extra:hud\nResult: Parcel(00000000 00000001   '........')\n"
         }
         override fun close() {}
     }

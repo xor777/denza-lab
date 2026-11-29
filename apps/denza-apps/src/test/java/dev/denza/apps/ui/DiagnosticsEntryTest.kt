@@ -36,6 +36,20 @@ class DiagnosticsEntryTest {
         }
     }
 
+    /**
+     * The row is there on every car, first among the pages: the panel reads no model to decide it, so
+     * the rows are the same with nothing known of the car (since 2026-11-29).
+     */
+    @Test
+    fun everyCarHasTheRowFirst() {
+        assertEquals(ServicePage.DIAGNOSTICS, ServicePage.rows(warnings = false).first())
+        assertEquals(ServicePage.DIAGNOSTICS, ServicePage.rows(warnings = true).first())
+        assertEquals(
+            listOf(ServicePage.DIAGNOSTICS, ServicePage.RESTORE, ServicePage.MOBILE_INTERNET, ServicePage.SCREEN, ServicePage.TECHNICAL),
+            ServicePage.rows(warnings = false),
+        )
+    }
+
     /** Leaving the window is the panel the row stood on. */
     @Test
     fun leavingTheWindowIsThePanel() {

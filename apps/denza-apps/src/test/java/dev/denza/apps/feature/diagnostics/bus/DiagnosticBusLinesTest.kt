@@ -3,6 +3,7 @@ package dev.denza.apps.feature.diagnostics.bus
 import java.io.IOException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -111,7 +112,7 @@ class DiagnosticBusLinesTest {
     @Test
     fun everyCodeHasItsFailure() {
         fun failure(code: String) = DiagnosticBusLines.failure(HelperRefusal(code, "why"))
-        listOf("GUARD_PROFILE", "GUARD_PARK", "GUARD_SPEED").forEach {
+        listOf("GUARD_PARK", "GUARD_SPEED").forEach {
             assertTrue(it, failure(it) is DiagFailure.NotParked)
         }
         listOf("LOCK_BUSY", "MANAGER_BUSY", "FOREIGN_TRAFFIC").forEach {
@@ -152,6 +153,13 @@ class DiagnosticBusLinesTest {
         assertTrue(DiagnosticBusMain.DRAIN_MS < ResidentDiagnosticBus.RESPONSE_GRACE_MS)
     }
 
+    /** The helper puts a whitelisted read on any model's bus: it asks the car for P and 0 km/h, not for its model. */
+    @Test
+    fun theHelperDoesNotAskWhichModelItIsOn() {
+        val helper = java.io.File("src/main/java/dev/denza/apps/feature/diagnostics/bus/DiagnosticBusMain.java").readText()
+        assertFalse(helper.contains("persist.sys.AutoType"))
+    }
+
     @Test
     fun theHelperAndTheAppNameTheSameCodes() {
         // Every code the helper can write is one the app maps on purpose, not by the fallback.
@@ -159,8 +167,8 @@ class DiagnosticBusLinesTest {
         val written = Regex(""""([A-Z_]{4,}) """).findAll(helper).map { it.groupValues[1] }.toSet()
         assertEquals(
             setOf(
-                "REFUSED", "WRONG_UID", "LOCK_BUSY", "HELPER_FAILED", "GUARD_PROFILE", "GUARD_PARK",
-                "GUARD_SPEED", "MANAGER_BUSY", "FOREIGN_TRAFFIC", "FRAME_SHAPE", "TRANSPORT_REJECTED",
+                "REFUSED", "WRONG_UID", "LOCK_BUSY", "HELPER_FAILED", "GUARD_PARK", "GUARD_SPEED",
+                "MANAGER_BUSY", "FOREIGN_TRAFFIC", "FRAME_SHAPE", "TRANSPORT_REJECTED",
             ),
             written,
         )

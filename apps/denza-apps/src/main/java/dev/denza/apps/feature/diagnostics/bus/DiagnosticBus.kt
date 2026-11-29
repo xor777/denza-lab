@@ -84,7 +84,7 @@ internal sealed interface DiagReply {
 internal sealed class DiagFailure(message: String, cause: Throwable? = null) : Exception(message, cause) {
     /** No trusted local ADB, so no shell. */
     class NoAccess(cause: Throwable? = null) : DiagFailure("no trusted ADB access", cause)
-    /** The car is not profile 170, not in P or not at 0 km/h; the request was not sent. */
+    /** The car is not in P or not at 0 km/h; the request was not sent. */
     class NotParked(val why: String) : DiagFailure(why)
     /** Another reader holds the lock, the stock diagnostic manager is busy, or foreign traffic was seen. */
     class ChannelBusy(val why: String) : DiagFailure(why)

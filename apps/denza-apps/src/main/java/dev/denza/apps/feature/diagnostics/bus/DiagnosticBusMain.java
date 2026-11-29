@@ -44,10 +44,12 @@ import java.util.concurrent.TimeUnit;
  * reason as {@code END err <code>}: the ADB stream reports a helper that exits before READY only
  * as a closed stream, and the app must tell "the lock is taken" and "not in P" from a lost link.
  *
- * <p>Before every request: the whitelist, profile 170, P, 0 km/h and P again as the last read, the
+ * <p>Before every request: the whitelist, P, 0 km/h and P again as the last read, the
  * stock diagnostic manager at rest, the gap since the previous exchange and, for the ECU of a
  * request the helper stopped waiting for, {@link #DRAIN_MS} more. The listener only copies the buffer and its
- * arrival time and posts them to the main looper; everything else happens there.
+ * arrival time and posts them to the main looper; everything else happens there. The car's model is
+ * not among the checks since 2026-11-29: every request is a whitelisted read, so on a model the
+ * Z9GT's catalog does not describe an absent block simply does not answer.
  *
  * <p>{@code s gb} and {@code u gb} subscribe to and leave the BMS's pages of the GB stream (device
  * 1039, event {@code 9900001F}; architecture 6.3), each answered with the same line. Only while
@@ -619,8 +621,6 @@ public final class DiagnosticBusMain {
 
     /** Null when a request may go out; otherwise {@code <CODE> <why>}. */
     private String guard() throws Exception {
-        String profile = property("persist.sys.AutoType");
-        if (!"170".equals(profile)) return "GUARD_PROFILE profile " + profile;
         String manager = property("sys.diagmgrsrv.task_bk");
         String parked = parked(() -> readWord(5, 1011, 89129008), () -> readWord(7, 1013, -1807745016));
         if (parked != null) return parked;
