@@ -15,7 +15,7 @@ public final class Symbols {
     /** PatchHooks's two targets: owner, method, its one parameter. */
     static final String[][] HOOKS = {
         {"context", "Lcom/yandex/mapkit/MapKitFactory;", "initialize", "Landroid/content/Context;"},
-        {"guidance", "Lcom/yandex/navikit/guidance/internal/GuidanceBinding;", "<init>", "Lcom/yandex/runtime/NativeObject;"},
+        {"guidance", "Lijk0;", "a", "Lcom/yandex/mapkit/navigation/automotive/Navigation;"},
     };
 
     public static void main(String[] args) throws Exception {

@@ -19,7 +19,7 @@ public final class HudModule {
     private static final String TAG = "DenzaYandexHud";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static Context context;
-    private static Object pendingGuidance;
+    private static Object pendingGuidance, pendingNavigation;
     private static Engine engine;
     private static int visibleActivities;
     private static boolean callbacksRegistered;
@@ -47,30 +47,32 @@ public final class HudModule {
         } catch (Throwable error) { Log.e(TAG, "module initialization failed", error); }
     }
 
-    public static void attach(Object guidance) {
-        try { MAIN.post(() -> { pendingGuidance = guidance; startIfReady(); }); }
+    public static void attach(Object guidance, Object navigation) {
+        try { MAIN.post(() -> { pendingGuidance = guidance; pendingNavigation = navigation; startIfReady(); }); }
         catch (Throwable error) { Log.e(TAG, "module attachment failed", error); }
     }
 
     private static void startIfReady() {
-        if (context == null || pendingGuidance == null) return;
+        if (context == null || pendingGuidance == null || pendingNavigation == null) return;
         try {
             if (engine == null) engine = new Engine(context);
+            if (engine.navigation != pendingNavigation) engine.source = new NavigatorSource(engine.api, pendingNavigation);
             engine.guidance = pendingGuidance;
+            engine.navigation = pendingNavigation;
         } catch (Throwable error) { Log.e(TAG, "module startup failed", error); }
     }
 
     private static final class Engine {
         final Context context;
         final Reflect api = new Reflect();
-        final NavigatorSource source = new NavigatorSource(api);
+        NavigatorSource source;
         final HudArSource arSource = new HudArSource(api);
         JSONObject theme;
         final HandlerThread thread = new HandlerThread("denza-hud-output", android.os.Process.THREAD_PRIORITY_BACKGROUND);
         final Handler worker;
         final AtomicLong epoch = new AtomicLong();
         final HudEmulatorControl emulator;
-        Object guidance;
+        Object guidance, navigation;
         HudMap map;
         HudPainter painter;
         /** The HUD through Denza Apps while it hosts the module, the module's own compositor otherwise. Worker only. */
@@ -112,7 +114,7 @@ public final class HudModule {
             long begin = SystemClock.elapsedRealtimeNanos();
             try {
                 if (guidance == null) return;
-                emulator.poll(guidance, now);
+                emulator.poll(guidance, navigation, now);
                 JSONObject override = busy ? null : emulator.theme(now);
                 if (override != null) { theme = override; releaseDrawing(); }
                 NavigatorSource.Frame frame = source.read(guidance, visibleActivities > 0, now);

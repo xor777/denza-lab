@@ -54,7 +54,15 @@ public final class ModuleTest {
     /** A route as far as the module reads it without a hint: its id. */
     public static class Bare { public String getRouteId() { return id; } String id = "route"; Bare() { } Bare(String id) { this.id = id; } }
     public static class Route extends Bare { public Position getRoutePosition() { return new Position(1000); } }
-    public static class Navigation { public Automotive getGuidance() { return automotive; } final Automotive automotive = new Automotive(); }
+    public static class Navigation {
+        final Automotive automotive = new Automotive();
+        final Guidance owner;
+        Navigation(Guidance owner) { this.owner = owner; }
+        public Automotive getGuidance() {
+            if (owner.route == null) throw new AssertionError("Native guidance accessed before an active route");
+            return automotive;
+        }
+    }
     public static class Point { public double getLatitude() { return 55.7; } }
     public static class Location {
         public long getAbsoluteTimestamp() { return stamp; }
@@ -73,10 +81,6 @@ public final class ModuleTest {
         public boolean isValid() { return true; }
         public Object route() { return route; }
         public Config bgConfigurator() { return config; }
-        public Navigation navigation() {
-            if (route == null) throw new AssertionError("Native guidance accessed before an active route");
-            return navigation;
-        }
         public Object getLocation() { return location; }
         public Object getRoutePosition() { return location == null ? null : new Object(); }
         public Object getNextManeuver() { return null; }
@@ -84,7 +88,7 @@ public final class ModuleTest {
         Double laneDistance;
         Classified location;
         Object route = new Bare();
-        final Config config = new Config(); final Navigation navigation = new Navigation();
+        final Config config = new Config(); final Navigation navigation = new Navigation(this);
     }
     public static class LaneSign {
         public LaneSign getLaneSign() { return this; }
@@ -95,14 +99,42 @@ public final class ModuleTest {
         public List<String> getDirections() { return Arrays.asList("STRAIGHT_AHEAD", "RIGHT90"); }
         public String getHighlightedDirection() { return "RIGHT90"; }
     }
+    private static void framing() {
+        // Same distances as hud-scene.js cameraZoom; use an independent set of MapKit samples
+        // on the 118 px row (Navigator 31.7.1, latitude 55.75, 29.3 degree vertical FOV).
+        double far = HudMapZoom.target(1000, 55.75, 14.6, 16.7, 118);
+        double near = HudMapZoom.target(50, 55.75, 14.6, 16.7, 118);
+        check(far == 14.6 && Math.abs(near - 16.287) < .01, "old flat bounds at Moscow latitude");
+        check(Math.abs(HudMapZoom.target(250, 55.75, 14.6, 16.7, 118) - 15.08) < .01, "300 m to the reference row");
+        check(Math.abs(HudMapZoom.target(Double.NaN, 55.75, 14.6, 16.7, 118) - 14.86) < .01, "350 m fallback");
+        check(HudMapZoom.target(0, 0, 14.6, 16.7, 118) == 16.7, "old upper bound");
+        // At zoom 16.7 the tilted window sees 261/265/322/365 m at 29/30/40/45 degrees.
+        double[] reach = {261, 265, 322, 365};
+        int[] tilt = {29, 30, 40, 45};
+        for (int i = 0; i < tilt.length; i++) {
+            double adjusted = HudMapZoom.perspective(far, tilt[i]);
+            check(Math.abs(reach[i] * Math.pow(2, 16.7 - adjusted) - 426) < 5, "same far reach at tilt " + tilt[i]);
+            check(Math.abs(reach[i] * Math.pow(2, 16.7 - HudMapZoom.perspective(near, tilt[i])) - 133) < 2, "same near reach");
+        }
+        HudMapZoom zoom = new HudMapZoom();
+        check(zoom.move(near, 1000, .8, .25) == near, "first target immediate");
+        double eased = zoom.move(far, 1200, .8, .25);
+        check(Math.abs(near - eased - .05) < 1e-6, "gentle retreat at 5 fps");
+        check(zoom.move(near, 1400, .8, .25) == near, "faster return without overshoot");
+        check(Math.abs(near - zoom.move(far, 6000, .8, .25) - .0625) < 1e-6, "no jump after pause");
+        zoom.reset();
+        check(zoom.move(far, 6200, .8, .25) == far, "new session starts fresh");
+    }
+
     public static void main(String[] args) {
         if (args.length > 0 && args[0].equals("assets")) { assetNames(); return; }
 
+        framing();
         check(Arrays.equals(HudWire.road(true),new byte[]{10,7,16,2,(byte)128,1,2,40,0}),"active road protobuf");
         check(Arrays.equals(HudWire.road(false),new byte[]{10,7,16,2,(byte)128,1,1,40,0}),"clear road protobuf");
         check(Arrays.equals(HudWire.map(new byte[]{0,1,2}),new byte[]{10,4,'A','A','E','C'}),"map has no road envelope");
-        NavigatorSource source = new NavigatorSource(new Reflect());
         Guidance guidance = new Guidance();
+        NavigatorSource source = new NavigatorSource(new Reflect(), guidance.navigation);
         check(source.read(guidance,true,1).active(),"visible active route");
         check(source.read(guidance,false,2).active(),"hidden active route with background enabled");
         guidance.config.enabled=false;

@@ -8,7 +8,7 @@ const RELEASES = `https://github.com/${REPO}/releases`;
 
 const APPS = [
   { tag: "denza-apps-v", name: "Denza Apps", what: "Добавляет головному устройству то, чего нет в прошивке. Ставится первым." },
-  { tag: "yandex-hud-", name: "Yandex HUD", what: "Яндекс Навигатор с подсказками и картой на лобовом стекле. Ставится вместо обычного." },
+  { tag: "yandex-hud-", name: "Yandex HUD", what: "Яндекс Навигатор с подсказками и картой на лобовом стекле. Ставится вместо обычного. Требуется Android 12L или новее и процессор ARM64." },
   { tag: "hud-speed-", name: "HUD Speed Mod", what: "HUD Speed с камерами и радарами на лобовом стекле. Ставится вместо обычного." },
 ];
 

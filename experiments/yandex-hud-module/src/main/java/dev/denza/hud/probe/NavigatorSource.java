@@ -63,6 +63,7 @@ final class NavigatorSource {
     /** Mirrors STATES.dimAfter in hud-scene.js: past it the held picture dims. */
     static final long DIM_AFTER_MS = 30000;
     private final Reflect api;
+    private final Object navigation;
     /** The last reason a hint could not be read, for the module log; the map goes on without it. */
     String hintFailure;
     private String lastStamp;
@@ -73,7 +74,7 @@ final class NavigatorSource {
     private String heldRoute;
     private double heldHeading, heldLatitude, heldSpeed = Double.NaN;
     private boolean held;
-    NavigatorSource(Reflect api) { this.api = api; }
+    NavigatorSource(Reflect api, Object navigation) { this.api = api; this.navigation = navigation; }
 
     @SuppressWarnings("unchecked") Frame read(Object guidance, boolean visible, long now) {
         Frame frame = new Frame();
@@ -90,7 +91,7 @@ final class NavigatorSource {
             forget();
             return frame;
         }
-        Object automotive = api.call(api.call(guidance, "navigation"), "getGuidance");
+        Object automotive = api.call(navigation, "getGuidance");
         String status = String.valueOf(api.call(automotive, "getRouteStatus"));
         if (status.equals("ROUTE_FINISHED")) { forget(); return frame; }
         boolean rerouting = status.equals("NOT_ON_ROUTE") || status.equals("ROUTE_LOST");

@@ -4,20 +4,23 @@ import com.android.tools.smali.dexlib2.immutable.*;
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference;
 import com.android.tools.smali.dexlib2.builder.*;
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc;
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c;
+import com.android.tools.smali.dexlib2.iface.instruction.*;
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
 import com.android.tools.smali.dexlib2.rewriter.*;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 import java.io.File;
 import java.util.List;
 import java.util.ArrayList;
 
-/** Adds context entry and completed-guidance-constructor hooks to SHA-pinned code. */
+/** Adds context entry and automotive guidance factory hooks to SHA-pinned code. */
 public final class PatchHooks {
     public static void main(String[] args) throws Exception {
         String kind = args[2];
         String owner = kind.equals("context") ? "Lcom/yandex/mapkit/MapKitFactory;"
-                : "Lcom/yandex/navikit/guidance/internal/GuidanceBinding;";
-        String name = kind.equals("context") ? "initialize" : "<init>";
-        String parameter = kind.equals("context") ? "Landroid/content/Context;" : "Lcom/yandex/runtime/NativeObject;";
+                : "Lijk0;";
+        String name = kind.equals("context") ? "initialize" : "a";
+        String parameter = kind.equals("context") ? "Landroid/content/Context;" : "Lcom/yandex/mapkit/navigation/automotive/Navigation;";
         int[] matches = {0}, calls = {0};
         DexFile input = DexFileFactory.loadDexFile(new File(args[0]), Opcodes.forApi(26));
         DexRewriter rewriter = new DexRewriter(new RewriterModule() {
@@ -27,18 +30,36 @@ public final class PatchHooks {
                             || !method.getParameterTypes().equals(List.of(parameter))) return method;
                     matches[0]++;
                     MutableMethodImplementation code = new MutableMethodImplementation(method.getImplementation());
-                    int register = code.getRegisterCount() - (kind.equals("context") ? 1 : 2);
+
                     ImmutableMethodReference hook = new ImmutableMethodReference("Ldev/denza/hud/probe/HudModule;",
                             kind.equals("context") ? "initialize" : "attach",
-                            List.of(kind.equals("context") ? "Landroid/content/Context;" : "Ljava/lang/Object;"), "V");
+                            kind.equals("context") ? List.of(parameter) : List.of("Ljava/lang/Object;", "Ljava/lang/Object;"), "V");
                     if (kind.equals("context")) {
                         // R8 reuses the Context parameter register later in this method.
                         // Capture it at entry; the module defers all work to the main queue.
-                        code.addInstruction(0, new BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, register, 1, hook));
+                        code.addInstruction(0, new BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, code.getRegisterCount() - 1, 1, hook));
                         calls[0]++;
-                    } else for (int i = code.getInstructions().size() - 1; i >= 0; i--) {
-                        if (code.getInstructions().get(i).getOpcode() == Opcode.RETURN_VOID) {
-                            code.addInstruction(i, new BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, register, 1, hook));
+                    } else {
+                        // 31.7.1 no longer exposes navigation() on Guidance. Capture the exact
+                        // Navigation passed to the AUTO factory and its result as a pair.
+                        // R8 overwrites the wrapper argument register with the return value.
+                        List<BuilderInstruction> ins = code.getInstructions();
+                        for (int i = 0; i + 1 < ins.size(); i++) {
+                            if (ins.get(i).getOpcode() != Opcode.INVOKE_STATIC_RANGE) continue;
+                            RegisterRangeInstruction invoke = (RegisterRangeInstruction) ins.get(i);
+                            MethodReference factory = (MethodReference) ((ReferenceInstruction) invoke).getReference();
+                            if (!factory.getDefiningClass().equals("Lcom/yandex/navikit/NaviKitNativeFactory;")
+                                    || !factory.getName().equals("createNavigationGuidance")) continue;
+                            if (invoke.getRegisterCount() != 6 || factory.getParameterTypes().size() != 6
+                                    || !factory.getParameterTypes().get(5).toString().equals(parameter)
+                                    || !factory.getReturnType().equals("Lcom/yandex/navikit/guidance/Guidance;")
+                                    || ins.get(i + 1).getOpcode() != Opcode.MOVE_RESULT_OBJECT)
+                                throw new IllegalStateException("Unexpected automotive factory signature");
+                            int navigation = invoke.getStartRegister() + 5;
+                            int guidance = ((OneRegisterInstruction) ins.get(i + 1)).getRegisterA();
+                            if (navigation == guidance) throw new IllegalStateException("Navigation was overwritten");
+                            code.addInstruction(i + 2, new BuilderInstruction35c(Opcode.INVOKE_STATIC,
+                                    2, guidance, navigation, 0, 0, 0, hook));
                             calls[0]++;
                         }
                     }
@@ -52,8 +73,7 @@ public final class PatchHooks {
         ImmutableDexFile output = ImmutableDexFile.of(rewriter.getDexFileRewriter().rewrite(input));
         if (matches[0] != 1 || calls[0] != 1) throw new IllegalStateException("Unexpected hook shape: " + matches[0] + "/" + calls[0]);
         if (kind.equals("guidance")) {
-            // Its dex (classes12.dex in 29.8.1) already has 65,536 method references. Relocate the one
-            // patched class rather than overflow the original dex or rewrite unrelated code.
+            // Relocate the patched class so a full source dex cannot overflow its method table.
             List<ClassDef> kept = new ArrayList<>(), moved = new ArrayList<>();
             for (ClassDef value : output.getClasses()) (value.getType().equals(owner) ? moved : kept).add(value);
             if (moved.size() != 1) throw new IllegalStateException("Relocation mismatch");

@@ -24,7 +24,8 @@ import java.util.Set;
  * next manoeuvre. With the theme's {@code camera.law = "stock"} the stock HUD's: the shared
  * {@link StockCamera} sets zoom and pitch as the car's own navigator would, {@link StockCameraOptics}
  * turns them into MapKit's zoom, tilt and field of view for a 600×540 window whose top 600×360 is
- * halved into the frame - the stock HUD's own crop. Everything MapKit draws in window pixels (the
+ * halved into the frame. With manoeuvre framing we take only the tilt and keep the old map's
+ * forward reach through that crop. Everything MapKit draws in window pixels (the
  * route, its arrows, the roads' width, the event icons) is drawn twice as large there, so the frame
  * keeps the theme's sizes.
  */
@@ -51,6 +52,8 @@ final class HudMap implements AutoCloseable {
     private final Object offscreen, window, map, objects;
     /** The stock HUD camera, or null for the default one; window pixels per frame pixel. */
     private final StockCamera stock;
+    private final boolean manoeuvreFraming;
+    private final HudMapZoom zoom = new HudMapZoom();
     private final float pixel;
     private StockCamera.Route stockRoute;
     private long stockFixAt = -1;
@@ -66,8 +69,8 @@ final class HudMap implements AutoCloseable {
     private int arrowIndex = -1;
     private double arrowFraction;
     private boolean trafficDirty = true, trafficOutdated;
-    private long trafficAt, cameraAt, headingAt;
-    private double zoom = Double.NaN, heading = Double.NaN;
+    private long trafficAt, headingAt;
+    private double heading = Double.NaN;
     private boolean routeDimmed;
     // Event icons are MapKit placemarks, one per spot, so they turn with the map in its own frame.
     private final Map<String, Object> placemarks = new HashMap<>(), providers = new HashMap<>();
@@ -80,6 +83,7 @@ final class HudMap implements AutoCloseable {
         routeStyle = theme.getJSONObject("route");
         camera = theme.optJSONObject("camera") == null ? new JSONObject() : theme.getJSONObject("camera");
         stock = "stock".equals(camera.optString("law")) ? new StockCamera(policy(camera.optJSONObject("policy"))) : null;
+        manoeuvreFraming = "manoeuvre".equals(camera.optString("framing"));
         pixel = stock != null ? 1 / StockCameraOptics.SCALE : 1;
         Object kit = api.call(api.type("com.yandex.mapkit.MapKitFactory"), "getInstance");
         offscreen = stock != null ? api.call(kit, "createOffscreenMapWindow", StockCameraOptics.WINDOW_WIDTH, StockCameraOptics.WINDOW_HEIGHT, 1f)
@@ -151,13 +155,7 @@ final class HudMap implements AutoCloseable {
         smoothHeading(frame.heading, now);
         if (stock != null) moveStock(frame, onRoute, index, fraction, now);
         else {
-            double ahead = Math.max(130, Math.min(600, Double.isFinite(frame.cameraDistance) ? frame.cameraDistance * 1.2 : 350));
-            double target = Math.max(camera.optDouble("minZoom", 14.6), Math.min(camera.optDouble("maxZoom", 16.7),
-                    Math.log(156543.03392 * Math.cos(Math.toRadians(frame.latitude)) * camera.optDouble("reachPixels", 118) / ahead) / Math.log(2)));
-            double step = Math.min(250, Math.max(0, now - cameraAt)) * camera.optDouble("zoomPerSecond", .8) / 1000;
-            zoom = Double.isNaN(zoom) ? target : zoom + Math.max(-step, Math.min(step, target - zoom));
-            cameraAt = now;
-            api.call(map, "move", api.make("com.yandex.mapkit.map.CameraPosition", frame.point, (float) zoom, (float) heading,
+            api.call(map, "move", api.make("com.yandex.mapkit.map.CameraPosition", frame.point, (float) flatZoom(frame, now), (float) heading,
                     (float) camera.optDouble("tilt", 0)));
         }
         // Placement reads the camera just set; MapKit draws the placemarks with that same camera.
@@ -187,6 +185,13 @@ final class HudMap implements AutoCloseable {
         return new Shot(screenshot, finish, placed);
     }
 
+    private double flatZoom(NavigatorSource.Frame frame, long now) {
+        double target = HudMapZoom.target(frame.cameraDistance, frame.latitude, camera.optDouble("minZoom", 14.6),
+                camera.optDouble("maxZoom", 16.7), camera.optDouble("reachPixels", HudMapZoom.REACH));
+        double rate = camera.optDouble("zoomPerSecond", .8);
+        return zoom.move(target, now, rate, camera.optDouble("zoomOutPerSecond", rate));
+    }
+
     /**
      * The stock camera: a fresh fix on the route sets its targets - the car's metres along the route,
      * the manoeuvres ahead, the finish, the posted limit -, every frame advances it. Off the route
@@ -213,16 +218,18 @@ final class HudMap implements AutoCloseable {
         }
         StockCamera.Pose pose = stock.frame(now, frame.speed * 3.6);
         StockCameraOptics.Pose mapkit = StockCameraOptics.mapkit(pose.zoom, pose.pitch);
-        if (mapkit.fov != fov) {
-            api.call(window, "setFieldOfViewY", (double) mapkit.fov);
-            fov = mapkit.fov;
+        float mapZoom = manoeuvreFraming ? HudMapZoom.perspective(flatZoom(frame, now), mapkit.tilt) : mapkit.zoom;
+        float field = manoeuvreFraming ? (float) HudMapZoom.FOV : mapkit.fov;
+        if (field != fov) {
+            api.call(window, "setFieldOfViewY", (double) field);
+            fov = field;
         }
-        api.call(map, "move", api.make("com.yandex.mapkit.map.CameraPosition", frame.point, mapkit.zoom, (float) heading, mapkit.tilt));
+        api.call(map, "move", api.make("com.yandex.mapkit.map.CameraPosition", frame.point, mapZoom, (float) heading, mapkit.tilt));
         String key = pose.strategy + ":" + pose.roadClass;
         if (!key.equals(cameraKey)) {
             cameraKey = key;
             Log.i("DenzaYandexHud", "camera " + (pose.strategy == StockCamera.ACTION ? "action" : pose.strategy == StockCamera.END ? "end" : "base")
-                    + " roadClass=" + pose.roadClass + " zoom=" + pose.stockZoom + " shown=" + pose.zoom + " pitch=" + pose.pitch);
+                    + " roadClass=" + pose.roadClass + " zoom=" + pose.stockZoom + " mapKitZoom=" + mapZoom + " tilt=" + mapkit.tilt);
         }
     }
 
@@ -560,7 +567,7 @@ final class HudMap implements AutoCloseable {
             stockRoute = null; stockFixAt = -1; cameraKey = null;
             if (stock != null) stock.reset();
             try { if (line != null) api.call(objects, "remove", line); }
-            finally { line = null; zoom = Double.NaN; }
+            finally { line = null; zoom.reset(); }
         }
     }
     @Override public void close() { try { clearRoute(); } finally { api.call(objects, "clear"); } }

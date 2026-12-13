@@ -72,6 +72,22 @@ this is a prototype for visual comparison, not a claim of pixel equivalence.
 
 ## Stock camera (2026-10-22)
 
+> **Changed 2026-12-13, build 35.** The release profile keeps the recovered
+> tilt and the 600×540 crop. The stock zoom below still drives pitch internally.
+> For the picture, `camera.framing = "manoeuvre"` selects `HudMapZoom`: the
+> pre-AMap distance law shared with the flat profile, with a fixed vertical
+> field of view of 29.3°. The speed floor and +0.5 offset below describe the
+> earlier profile through build 34.
+>
+> Measure reach on the centre line 118 output pixels above the car. For the
+> flat map this is y=25, for the tilted map y=17. With tilt θ and focal length
+> f = 135 / tan(29.3° / 2) in output pixels, the scale factor at that row is
+> 0.5 × (cos θ − 118 / f × sin θ), including the downsample. Subtract its log₂
+> from the flat zoom. Ease in flat zoom units before converting, at 0.8/s in
+> and 0.25/s out. This preserves the old forward reach while the visible width
+> and the rest of the perspective can change. See the
+> [MapKit measurements](../../docs/hud-projection-findings.md#hud-yandex-35).
+
 The `stock-prototype` profile (`camera.law = "stock"`) drives the module's map
 with the stock HUD's guided camera. The camera is shared code in
 `libraries/hud-link`, package `dev.denza.hudlink.camera`, plain Java 8 like the

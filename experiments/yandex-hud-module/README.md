@@ -1,6 +1,6 @@
 # YandexHUD — embedded Navigator HUD experiment
 
-Owner-only **debug** build of Navigator 31.1.4 with an independent 300×180 HUD
+Owner-only **debug** build of Navigator 31.7.1 with an independent 300×180 HUD
 map and Binder/SOME-IP output. Developed on `experiment/yandex-hud-renderer`, merged into
 main and the branch deleted on 2026-10-18.
 This module is embedded into the pinned owner APK by a host build tool; it is
@@ -20,11 +20,13 @@ With `camera.law = "stock"` (the profile's) `HudMap` drives the stock HUD
 camera shared in `libraries/hud-link` (`dev.denza.hudlink.camera`): targets on
 each fresh fix from the route, its highway ranges, the manoeuvres ahead and the
 posted limit, the stock queues every frame, and a 600×540 window whose top
-600×360 is halved into the frame, with MapKit pixel sizes doubled. See the
+600×360 is halved into the frame, with MapKit pixel sizes doubled. Build 35
+takes the tilt from that camera. `HudMapZoom` matches the pre-AMap map's forward
+reach by distance to the next manoeuvre, with slower zoom-out. See the
 [stock camera](../../research/yandex-hud-renderer/README.md#stock-camera-2026-10-22).
 
 - Two small hooks capture application context at MapKit initialization and the
-  completed `GuidanceBinding` instance. Deferred work runs on the main thread.
+  automotive factory's paired Guidance and Navigation objects. Deferred work runs on the main thread.
   The original main Activity, navigation engine and foreground service retain
   their lifecycle. No Frida, root, laptop connection or screen capture is
   required by the resulting APK.
@@ -218,20 +220,13 @@ python3 tools/yandex_hud_build/build.py --abi arm64-v8a \
   --out captures/yandex-hud-arm64-20261015/new-build
 ```
 
-The input must be the resource-complete merged single APK 31.1.4 / code 739735800,
-SHA-256 `29229369e3d7fe6b643112e3f8d80ef1dcae6fc1379bd479a60f126b48435188`;
-the base (path, SHA-256, upstream version) lives in
-`tools/yandex_hud_build/identity.py`. Its split sources, hashes and merge command
-are recorded under [Current candidate](#current-candidate-2026-11-02).
-`check_merge.py` independently compares every resource value from the source
-splits with the merged table; the builder additionally rejects a base-only merge
-by requiring `xxhdpi` values for widget, payment-dimension and URL-template
-sentinels. The script adds our module in a new dex and patches exactly two methods,
-in the dex files that define `MapKitFactory` (`classes11.dex` in 31.1.4) and
-`GuidanceBinding` (`classes12.dex`), found in the APK, not assumed.
-Because original `classes12.dex` already has 65,536 method references, its
-patched Guidance class is relocated into a second new dex. No foreign source
-or binary is committed.
+The input is the merged ARM64 APK 31.7.1 / code 739745010 in
+`tools/yandex_hud_build/identity.py`. See [build 35](#build-35) for the source
+splits, merge check, hooks and acceptance status. `check_merge.py` independently
+compares every resource value from the splits with the merged table. The builder
+also requires `xxhdpi` values for widget, payment and URL-template sentinels.
+It adds the module in a new dex and relocates the patched automotive factory
+wrapper to another dex to stay within the method-reference limit.
 
 Manifest changes are limited to `debuggable=true`, version name/code from
 `tools/yandex_hud_build/identity.py`, the label **YandexHUD** on the application and on
@@ -250,23 +245,24 @@ patched dex files, manifest and `resources.arsc`. The sole resource change is
 `passport_account_type` → `com.yandex.passport.denza`; an independent full `aapt2`
 dump comparison rejects every other resource change. Resource IDs, XML
 references and retained native libraries stay unchanged. `build-report.json` records
-APK/module hashes and the resource check. The builder first runs 20,263 module and
-152 AR host assertions, including real winding geometry, fractional junctions,
+APK/module hashes and the resource check. The builder first runs 20,294 module, 186 hold,
+152 AR and 2,189 camera assertions, including real winding geometry, fractional junctions,
 route identity, cache reuse, freshness, invalid positions, fixed64 wire fields and
 the roles each frame publishes or withdraws.
 
 The dedicated local experimental key lives in ignored
 `captures/yandex-hud-signing/experiment.p12`. It is **not Yandex's key**. Passport
 already permits debug applications with a different signer; its check is not
-patched. The release-mode attempt exits with a signature mismatch. The debug
-candidate builds routes without signing in; account login, SSO, purchases and
-signature-dependent integrations are unverified.
+patched. The release-mode attempt exits with a signature mismatch. Earlier builds
+routed without signing in. Build 35 has only replayed a saved route. Online routing,
+account login, SSO, purchases and signature-dependent integrations remain unverified.
 
 ## New upstream version
 
-The module calls Navigator only through the public MapKit/NaviKit API, by name
-(`Reflect`), and hooks two public classes, so a new Navigator usually needs no
-code change; the risk is a renamed or removed API and moved dex files.
+The module calls MapKit/NaviKit by name (`Reflect`). Review both hook targets
+for every new base. Since 31.7.1 the wrapper calling `createNavigationGuidance`
+has an obfuscated name. Verify the navigation argument and the result against
+the new dex before updating `Symbols.java` and `PatchHooks.java`.
 
 1. Copy the authentic base and its matching ABI/density config splits to
    `captures/<topic>-<date>/` (never into git). Record their source URLs or mirror
@@ -372,7 +368,16 @@ polyline in forward order, within 0.1 m. Neither export runs on a car.
 The renderer's Node tests (`node --test research/yandex-hud-renderer/*.test.cjs`)
 cover the design and the theme contract, not native transport.
 
-## Current candidate (2026-11-19)
+<a id="build-35"></a>
+## Build 35 (2026-12-13)
+
+**31.7.1-YandexHUD.35**, ARM64, code 739745045, Android 12L+ (API 32).
+The APK, split hashes, build method, measured camera reach and remaining
+acceptance checks are in [HUD findings](../../docs/hud-projection-findings.md#hud-yandex-35).
+The previous build supported API 29. [Release APK](https://github.com/xor777/denza-lab/releases/tag/yandex-hud-31.7.1-YandexHUD.35).
+
+<a id="current-candidate-2026-11-19"></a>
+## Previous candidate (2026-11-19)
 
 **YandexHUD build 34, ARM64 debug, the car's renderer profile:**
 `captures/yandex-hud-34-20261119/build-34-arm64/YandexHUD-34-stock-prototype-arm64-debug.apk`,

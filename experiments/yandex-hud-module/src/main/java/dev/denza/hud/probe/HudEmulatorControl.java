@@ -20,7 +20,7 @@ final class HudEmulatorControl {
     private Object simulator;
     HudEmulatorControl(Context context, Reflect api) { this.context = context; this.api = api; }
 
-    void poll(Object guidance, long now) {
+    void poll(Object guidance, Object navigation, long now) {
         if (!enabled || now < pollAt) return;
         pollAt = now + 500;
         File command = new File(context.getFilesDir(), "denza-hud-command.json");
@@ -54,7 +54,7 @@ final class HudEmulatorControl {
                 if (simulator != null && Boolean.TRUE.equals(api.call(simulator, "isActive")))
                     api.call(simulator, "stopSimulation");
                 api.call(kit, "resetLocationManagerToDefault");
-                if (api.call(guidance, "route") != null) api.call(guidance, "stop");
+                if (api.call(guidance, "route") != null) api.call(navigation, "stopGuidance");
             } else if (action.equals("speed")) {
                 if (simulator == null) throw new IllegalStateException("Start simulation first");
                 api.call(simulator, "setSpeed", value.getDouble("metresPerSecond"));

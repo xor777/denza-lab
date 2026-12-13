@@ -35,9 +35,8 @@ function theme(base) {
     value.size.focus = [150, 135];
     value.cursor = value.cursor.map(op => shift(op, dy));
     value.events.cursor = [value.events.cursor[0], value.events.cursor[1] + dy, value.events.cursor[2], value.events.cursor[3]];
-    // Not stock: the stock camera backs off up to 1.1 km before a turn and stays there in a jam;
-    // drivers wanted the map close when slow, and the whole scale half a level closer.
-    value.camera = {law:'stock', maxFps:5, policy:{closeZoom:17, closeSpeed:20, freeSpeed:60, zoomOffset:.5}};
+    // Keep the stock tilt but frame the same stretch as the flat map. Retreat gently after a turn.
+    value.camera = {law:'stock', maxFps:5, framing:'manoeuvre', zoomOutPerSecond:.25};
     return value;
 }
 const api = {theme};

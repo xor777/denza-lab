@@ -8,16 +8,15 @@ which omitted every resource value supplied by config.xxhdpi.
 Build 31 was built with the `current` renderer profile and never distributed; build 32
 carries the car's profile, RENDERER_PROFILE below. Build 33 carries the fixes of the
 2026-11-19 pre-release review (docs/hud-output-architecture.md, section 14); build 34 those
-of its second round (section 14.2).
+of its second round (section 14.2). Build 35 uses 31.7.1 with the flat map’s forward reach.
 """
 
-# The base: the reviewed upstream APK, its own version and where it lives. A new Navigator
-# changes only this block (experiments/yandex-hud-module/README.md, "New upstream version");
-# build.py checks it against the APK's own manifest.
-APK = 'captures/yandex-hud-31.1.4-20261102/yandex-navigator-31.1.4-arm64-merged.apk'
-PIN = '29229369e3d7fe6b643112e3f8d80ef1dcae6fc1379bd479a60f126b48435188'
-BASE_VERSION_NAME = '31.1.4'
-BASE_VERSION_CODE = 739735800
+# Reviewed upstream APK. Recheck the factory wrapper when rebasing (see the module README,
+# "New upstream version"). build.py checks this block against the APK's own manifest.
+APK = 'captures/yandex-hud-35-20261213/navigator-31.7.1-arm64-merged.apk'
+PIN = '6ec199bd013369567d319de1055e2b06136036746452257c38df27038292c47d'
+BASE_VERSION_NAME = '31.7.1'
+BASE_VERSION_CODE = 739745010
 
 # The release signer: every YandexHUD since the first was signed with this certificate, so an
 # install over an earlier build needs it, and Denza Apps hosts only it (HudHostGate). The key lives
@@ -26,9 +25,9 @@ BASE_VERSION_CODE = 739735800
 SIGNER_SHA256 = 'df4100bda2c4f581c6bb5251746f1b2bdee2f7662ead31a46ef01ae25f9d39c6'
 
 LABEL = 'YandexHUD'
-BUILD_NUMBER = 34
-# The map the car drives with since 29.8.1-YandexHUD.4: the stock HUD camera, the close zoom
-# when slow, our colours. build.py's default, so a release cannot fall back to `current`.
+BUILD_NUMBER = 35
+# The map the car drives with since 29.8.1-YandexHUD.4: the stock HUD camera, the old map
+# framing from build 35, our colours. build.py's default, so a release cannot fall back to `current`.
 RENDERER_PROFILE = 'stock-prototype'
 VERSION_NAME = f'{BASE_VERSION_NAME}-{LABEL}.{BUILD_NUMBER}'
 VERSION_CODE = BASE_VERSION_CODE + BUILD_NUMBER
