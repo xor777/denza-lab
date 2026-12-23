@@ -75,7 +75,7 @@ function render(releases) {
   document.getElementById("apps").innerHTML = rows.length ? rows.join("") : fallback();
 }
 
-// A hash, a card number or a wallet address: the button copies its data-copy and says so for a moment.
+// A hash: the button copies its data-copy and says so for a moment.
 document.addEventListener("click", event => {
   const button = event.target.closest("[data-copy]");
   if (!button || !navigator.clipboard) return;

@@ -14,9 +14,10 @@ served by GitHub Pages at <https://xor777.github.io/denza-lab/>.
   Drafts and pre-releases are skipped. Colours and the Jura digits follow
   Luminofor.
 
-  Under the list, «Поддержать автора» in `index.html` gives the card and the
-  USDT address from the repository README's "Support the author"; a change to
-  either goes into both.
+  Above the list, «Поддержка прекращена» in `index.html` says that the project
+  is discontinued (2026-12-23) and that the repository may be used freely. It
+  took the place of the donation block, which is gone from the page and from
+  the repository README.
 - `deploy_pages.sh` publishes the page: `www/` and the fonts from
   `tools/design-canvas/luminofor/fonts/` go to the `gh-pages` branch as one
   orphan commit. Run it only when the page changes. main is not pushed.

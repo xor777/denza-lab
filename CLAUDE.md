@@ -7,6 +7,12 @@ it under 32 KiB, the size Codex loads by default.
 
 ## What this is
 
+**Discontinued on 2026-12-23.** The owner moved to a car of another make and no
+longer develops, tests or supports the project; there is no car to verify
+anything on. The repository stays public under MIT as a reference, with the
+notice in `README.md` and on the download page. The rest of this file describes
+the project as it stood when work stopped.
+
 Denza Lab contains apps for a Denza / BYD head unit, the infrastructure around
 them, and the research that made those apps possible. The tree has three broad
 areas:

@@ -5,6 +5,10 @@ one shared library, remote-access infrastructure, and research/tooling areas.
 The repository is **Denza Lab** (`xor777/denza-lab`). An existing local checkout
 may still use the historical `denza-gateway` directory name.
 
+**Discontinued on 2026-12-23:** the owner changed car make and no longer develops
+or supports the project. The statuses below are the ones each component had when
+work stopped.
+
 ## Apps
 
 | Path | APK / product | Purpose | Status |

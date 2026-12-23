@@ -9,14 +9,32 @@
   <img alt="Kotlin 2.3.21" src="https://img.shields.io/badge/Kotlin-2.3.21-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white">
   <img alt="Go" src="https://img.shields.io/badge/Go-CLI-00ADD8?style=for-the-badge&logo=go&logoColor=white">
   <img alt="Gradle 9.4.1" src="https://img.shields.io/badge/Gradle-9.4.1-02303A?style=for-the-badge&logo=gradle&logoColor=white">
-  <img alt="Project status: active lab" src="https://img.shields.io/badge/status-active_lab-F59E0B?style=for-the-badge">
+  <img alt="Project status: discontinued" src="https://img.shields.io/badge/status-discontinued-6B7280?style=for-the-badge">
 </p>
 
-A working lab for Denza / BYD head-unit apps, remote access, and the
-reverse-engineering notes behind them. Product code, infrastructure, and
-experiments live in separate parts of the repository.
+A lab for Denza / BYD head-unit apps, remote access, and the
+reverse-engineering notes behind them, kept as it stood when work stopped.
+Product code, infrastructure, and experiments live in separate parts of the
+repository.
 
 </div>
+
+> [!WARNING]
+> **This project is discontinued (December 2026).** The author has moved to a
+> car of another make and no longer develops, tests, or supports Denza Lab.
+> There will be no new versions and no fixes. The last releases stay available
+> on the [releases page](https://github.com/xor777/denza-lab/releases) and the
+> [download page](https://xor777.github.io/denza-lab/).
+>
+> Everything in this repository — code, documentation, research notes, tools —
+> may be used freely and without restrictions: fork it, continue it, build on
+> it. See [License](#license).
+>
+> **Поддержка проекта прекращена (декабрь 2026).** Автор сменил марку
+> автомобиля и больше не разрабатывает и не поддерживает Denza Lab. Новых
+> версий и исправлений не будет; последние сборки остаются доступны.
+> Наработками из этого репозитория можно пользоваться свободно и без
+> ограничений.
 
 > [!IMPORTANT]
 > **Compatibility and responsibility.** All research, development, and live
@@ -38,8 +56,8 @@ experiments live in separate parts of the repository.
 
 | Lifecycle | Component | Purpose |
 | --- | --- | --- |
-| **Active** | [`apps/car-adb-gateway/`](apps/car-adb-gateway/) | Generic, relay-only remote ADB gateway with one trusted computer and a self-healing Android service. |
-| **Active** | [`apps/denza-apps/`](apps/denza-apps/) | Simulcast, side-camera mirrors, navigation and HUD guidance, Shortcuts default-app roles, explicit stock split-screen sessions, trip/spectrum display, native weather adaptation, passenger-screen app installation, the Contour instrument dashboard on the driver's display, the speaker-lift playback report, and a tile that opens the car's own language list. |
+| **Product** | [`apps/car-adb-gateway/`](apps/car-adb-gateway/) | Generic, relay-only remote ADB gateway with one trusted computer and a self-healing Android service. |
+| **Product** | [`apps/denza-apps/`](apps/denza-apps/) | Simulcast, side-camera mirrors, navigation and HUD guidance, Shortcuts default-app roles, explicit stock split-screen sessions, trip/spectrum display, native weather adaptation, passenger-screen app installation, the Contour instrument dashboard on the driver's display, the speaker-lift playback report, and a tile that opens the car's own language list. |
 | **Legacy** | [`legacy/denza-mirrors/`](legacy/denza-mirrors/) | Frozen hardware-verified camera reference. Its working behavior has moved into Denza Apps and it is no longer in the root Gradle build. |
 | **Legacy** | [`legacy/denza-gateway/`](legacy/denza-gateway/) | Original LAN-only SSH-to-ADB gateway. Kept for maintenance and reference; superseded for new remote-access work. |
 | **Library** | [`libraries/dishare-bridge/`](libraries/dishare-bridge/) | Shared raw DiShare binder integration used by Denza Apps. |
@@ -83,7 +101,7 @@ end-to-end encrypted to the Android app. See the
 The repository is called **Denza Lab**. Older checkouts may still use the
 historical directory name `denza-gateway`.
 
-Active apps live under `apps/`, shared code under `libraries/`, and frozen
+The apps live under `apps/`, shared code under `libraries/`, and frozen
 products under `legacy/`. The migrated Mirrors and navigation paths now live in
 Denza Apps behind one instrument-display resolver and scene. The standalone
 Denza Mirrors source is retained only as reference and is not a root Gradle
@@ -301,22 +319,6 @@ computer's normal ADB key. Approve it at the vehicle before retrying the command
 
 When a page disagrees with the code, manifest, or Gradle configuration, follow
 the implementation and update that page.
-
-## Support the author
-
-Denza Lab is built and tested on one car in the author's own time. If it saved
-you time or made your car better, you can support further work:
-
-**USDT, Tron network (TRC20):** `TMueD4CZvQMsA7jPXA4n9J6UNJxvCKHqjD`
-
-Send on the **TRON (TRC20)** network only; other networks or tokens sent to
-this address may be lost. Support is voluntary and does not change the terms
-above: no warranty, no priority support.
-
-**С российской карты.** Перевод на карту Т-Банка `2200 7001 6892 5955`
-(Дмитрий У.). В комментарии к переводу, пожалуйста, напишите «Подарок».
-Поддержка добровольная и ничего не меняет в условиях выше: без гарантий и без
-приоритетной поддержки.
 
 ## License
 

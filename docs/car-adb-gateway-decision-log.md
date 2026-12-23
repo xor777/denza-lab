@@ -184,6 +184,7 @@ to the replacement. The normative current design lives in
 - **Consequences and risks:** `https://adbgw.ru` no longer answers in a browser; the page lives at `https://xor777.github.io/denza-lab/` until a custom domain's CNAME is added. GitHub handles complaints under its own DMCA process. The unauthenticated API allows 60 requests per hour per address; past that, the page links to the releases list. Downloads depend on GitHub reachability from the reader's network.
 - **Evidence:** Releases `denza-apps-v0.7.1`, `yandex-hud-29.8.1-YandexHUD.2` and `hud-speed-79.0-mod.1`; Pages built from `gh-pages`. The `relay_host` role removes the CAG-014 pieces. `verify-relay-host.yml` (59 checks, 2026-10-20) requires sshd alone on 443 and port 80 closed, checks that no unit, nft table or fwmark rule of sslh remains, and checks the pinned key through public 443.
 - **Revisit if:** GitHub becomes unreachable for the readers, or the page needs anything a static page cannot do.
+- **Update 2026-12-23:** The project is discontinued. The page and the releases stay as they are; the page now opens with an end-of-support notice, and the donation block is removed from it and from the repository README.
 
 <a id="cag-016"></a>
 ## CAG-016 — The Computer's ADB Goes Through the App's Key
