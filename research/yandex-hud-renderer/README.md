@@ -2,6 +2,11 @@
 
 ## Stock-like prototype (2026-10-22)
 
+> **Changed 2026-12-29:** [Build 36](../../docs/hud-projection-findings.md#hud-yandex-36)
+> hides `road_minor`, `road_7` and `road_unclassified` geometry in this
+> profile. The route uses its own polyline, including on these roads.
+> Earlier road brightness comparisons below describe the old background.
+
 > **Changed 2026-11-19:** `stock-prototype` is now `build.py`'s default
 > (`tools/yandex_hud_build/identity.py` `RENDERER_PROFILE`, YandexHUD build 32);
 > `--renderer-profile current` builds the earlier map. Below, "the default" and

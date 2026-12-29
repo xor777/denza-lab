@@ -1,6 +1,6 @@
 # YandexHUD — embedded Navigator HUD experiment
 
-Owner-only **debug** build of Navigator 31.7.1 with an independent 300×180 HUD
+Experimental **debug** build of Navigator 32.1.3 with an independent 300×180 HUD
 map and Binder/SOME-IP output. Developed on `experiment/yandex-hud-renderer`, merged into
 main and the branch deleted on 2026-10-18.
 This module is embedded into the pinned owner APK by a host build tool; it is
@@ -220,8 +220,8 @@ python3 tools/yandex_hud_build/build.py --abi arm64-v8a \
   --out captures/yandex-hud-arm64-20261015/new-build
 ```
 
-The input is the merged ARM64 APK 31.7.1 / code 739745010 in
-`tools/yandex_hud_build/identity.py`. See [build 35](#build-35) for the source
+The input is the merged ARM64 APK 32.1.3 / code 739757570 in
+`tools/yandex_hud_build/identity.py`. See [build 36](#build-36) for the source
 splits, merge check, hooks and acceptance status. `check_merge.py` independently
 compares every resource value from the splits with the merged table. The builder
 also requires `xxhdpi` values for widget, payment and URL-template sentinels.
@@ -245,7 +245,7 @@ patched dex files, manifest and `resources.arsc`. The sole resource change is
 `passport_account_type` → `com.yandex.passport.denza`; an independent full `aapt2`
 dump comparison rejects every other resource change. Resource IDs, XML
 references and retained native libraries stay unchanged. `build-report.json` records
-APK/module hashes and the resource check. The builder first runs 20,294 module, 186 hold,
+APK/module hashes and the resource check. The builder first runs 20,295 module, 186 hold,
 152 AR and 2,189 camera assertions, including real winding geometry, fractional junctions,
 route identity, cache reuse, freshness, invalid positions, fixed64 wire fields and
 the roles each frame publishes or withdraws.
@@ -253,9 +253,8 @@ the roles each frame publishes or withdraws.
 The dedicated local experimental key lives in ignored
 `captures/yandex-hud-signing/experiment.p12`. It is **not Yandex's key**. Passport
 already permits debug applications with a different signer; its check is not
-patched. The release-mode attempt exits with a signature mismatch. Earlier builds
-routed without signing in. Build 35 has only replayed a saved route. Online routing,
-account login, SSO, purchases and signature-dependent integrations remain unverified.
+patched. The release-mode attempt exits with a signature mismatch. Build 36 routed online on the emulator without signing in.
+Account login, SSO, purchases and signature-dependent integrations remain unverified.
 
 ## New upstream version
 
@@ -367,6 +366,20 @@ The host runner verifies that every transmitted point lies on that native
 polyline in forward order, within 0.1 m. Neither export runs on a car.
 The renderer's Node tests (`node --test research/yandex-hud-renderer/*.test.cjs`)
 cover the design and the theme contract, not native transport.
+
+<a id="build-36"></a>
+## Build 36 (2026-12-29)
+
+**32.1.3-YandexHUD.36**, ARM64, code 739757606, Android 12L+ (API 32).
+The AUTO wrapper is now `ihr0.a(Navigation)`. The active route comes from
+`guidance.routeManager().route()` and its polyline position from
+`DrivingRoute.getPosition()`. Check the owner and return type on the next
+rebase. The global name list still found both old method names on other types.
+
+The projector profile hides courtyard, class 7 and unclassified roads on the
+base map. Route geometry, traffic, the camera and the main display are unchanged.
+[Source splits, hashes and emulator checks](../../docs/hud-projection-findings.md#hud-yandex-36)
+· [Release APK](https://github.com/xor777/denza-lab/releases/tag/yandex-hud-32.1.3-YandexHUD.36).
 
 <a id="build-35"></a>
 ## Build 35 (2026-12-13)

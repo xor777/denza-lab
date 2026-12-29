@@ -108,3 +108,13 @@ test('traffic cache cannot carry green across outdated data, route changes or ba
   id='bad-length';types=['FREE'];adapter.traffic(route,cache,3);assert.equal(cache.valid,false);assert.deepEqual(cache.types,{UNKNOWN:3});
  }finally{global.Java=previous;}
 });
+test('projector hides only minor road geometry and keeps the separate route',()=>{
+ const base=hud.theme(),projector=require('./stock-prototype.js').theme(hud);
+ assert.deepEqual(projector.mapStyle.at(-1),{
+  tags:{any:['road_minor','road_7','road_unclassified']},
+  elements:['geometry'],stylers:{visibility:'off'}
+ });
+ assert.deepEqual(projector.route,base.route);
+ assert.deepEqual(projector.traffic,base.traffic);
+ assert.equal(projector.mapStyle.length,base.mapStyle.length+1);
+});

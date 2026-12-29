@@ -18,7 +18,7 @@ public final class PatchHooks {
     public static void main(String[] args) throws Exception {
         String kind = args[2];
         String owner = kind.equals("context") ? "Lcom/yandex/mapkit/MapKitFactory;"
-                : "Lijk0;";
+                : "Lihr0;";
         String name = kind.equals("context") ? "initialize" : "a";
         String parameter = kind.equals("context") ? "Landroid/content/Context;" : "Lcom/yandex/mapkit/navigation/automotive/Navigation;";
         int[] matches = {0}, calls = {0};
@@ -40,7 +40,7 @@ public final class PatchHooks {
                         code.addInstruction(0, new BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, code.getRegisterCount() - 1, 1, hook));
                         calls[0]++;
                     } else {
-                        // 31.7.1 no longer exposes navigation() on Guidance. Capture the exact
+                        // Since 31.7.1 Navigator no longer exposes navigation() on Guidance. Capture the exact
                         // Navigation passed to the AUTO factory and its result as a pair.
                         // R8 overwrites the wrapper argument register with the return value.
                         List<BuilderInstruction> ins = code.getInstructions();

@@ -37,6 +37,11 @@ function theme(base) {
     value.events.cursor = [value.events.cursor[0], value.events.cursor[1] + dy, value.events.cursor[2], value.events.cursor[3]];
     // Keep the stock tilt but frame the same stretch as the flat map. Retreat gently after a turn.
     value.camera = {law:'stock', maxFps:5, framing:'manoeuvre', zoomOutPerSecond:.25};
+    // Hide the courtyard grid on the HUD only. The route polyline stays visible on every road.
+    value.mapStyle.push({
+        tags: {any: ['road_minor', 'road_7', 'road_unclassified']},
+        elements: ['geometry'], stylers: {visibility: 'off'}
+    });
     return value;
 }
 const api = {theme};

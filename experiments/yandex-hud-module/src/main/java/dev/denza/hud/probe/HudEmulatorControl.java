@@ -38,7 +38,7 @@ final class HudEmulatorControl {
             String action = value.getString("action");
             Object kit = api.call(api.type("com.yandex.mapkit.MapKitFactory"), "getInstance");
             if (action.equals("simulate")) {
-                Object route = api.call(guidance, "route");
+                Object route = NavigatorSource.activeRoute(api, guidance);
                 if (route == null) throw new IllegalStateException("Select and start a route");
                 if (simulator == null) simulator = api.call(kit, "createLocationSimulator");
                 if (Boolean.TRUE.equals(api.call(simulator, "isActive")))
@@ -54,7 +54,7 @@ final class HudEmulatorControl {
                 if (simulator != null && Boolean.TRUE.equals(api.call(simulator, "isActive")))
                     api.call(simulator, "stopSimulation");
                 api.call(kit, "resetLocationManagerToDefault");
-                if (api.call(guidance, "route") != null) api.call(navigation, "stopGuidance");
+                if (NavigatorSource.activeRoute(api, guidance) != null) api.call(navigation, "stopGuidance");
             } else if (action.equals("speed")) {
                 if (simulator == null) throw new IllegalStateException("Start simulation first");
                 api.call(simulator, "setSpeed", value.getDouble("metresPerSecond"));

@@ -13,10 +13,10 @@ of its second round (section 14.2). Build 35 uses 31.7.1 with the flat map’s f
 
 # Reviewed upstream APK. Recheck the factory wrapper when rebasing (see the module README,
 # "New upstream version"). build.py checks this block against the APK's own manifest.
-APK = 'captures/yandex-hud-35-20261213/navigator-31.7.1-arm64-merged.apk'
-PIN = '6ec199bd013369567d319de1055e2b06136036746452257c38df27038292c47d'
-BASE_VERSION_NAME = '31.7.1'
-BASE_VERSION_CODE = 739745010
+APK = 'captures/yandex-hud-36-20261229/navigator-32.1.3-arm64-merged.apk'
+PIN = '0689fd1fc29b28dee416d3c5cc1f3d502355ef62009d82464339b1ad7d0f2a1b'
+BASE_VERSION_NAME = '32.1.3'
+BASE_VERSION_CODE = 739757570
 
 # The release signer: every YandexHUD since the first was signed with this certificate, so an
 # install over an earlier build needs it, and Denza Apps hosts only it (HudHostGate). The key lives
@@ -25,7 +25,7 @@ BASE_VERSION_CODE = 739745010
 SIGNER_SHA256 = 'df4100bda2c4f581c6bb5251746f1b2bdee2f7662ead31a46ef01ae25f9d39c6'
 
 LABEL = 'YandexHUD'
-BUILD_NUMBER = 35
+BUILD_NUMBER = 36
 # The map the car drives with since 29.8.1-YandexHUD.4: the stock HUD camera, the old map
 # framing from build 35, our colours. build.py's default, so a release cannot fall back to `current`.
 RENDERER_PROFILE = 'stock-prototype'

@@ -76,10 +76,15 @@ final class NavigatorSource {
     private boolean held;
     NavigatorSource(Reflect api, Object navigation) { this.api = api; this.navigation = navigation; }
 
+    /** Navigator 32 exposes the active DrivingRoute through GuidanceProvider's RouteManager. */
+    static Object activeRoute(Reflect api, Object guidance) {
+        return api.call(api.call(guidance, "routeManager"), "route");
+    }
+
     @SuppressWarnings("unchecked") Frame read(Object guidance, boolean visible, long now) {
         Frame frame = new Frame();
         if (!Boolean.TRUE.equals(api.call(guidance, "isValid"))) return frame;
-        frame.route = api.call(guidance, "route");
+        frame.route = activeRoute(api, guidance);
         // Navigator 31 removed Guidance.resume/suspend and isGuidanceResumed: a route exists
         // only for an active guidance session; routeBuilder owns the preview before it starts.
         frame.resumed = frame.route != null;
@@ -99,7 +104,7 @@ final class NavigatorSource {
         Object classified = api.call(guidance, "getLocation");
         Object location = classified == null ? null : api.call(classified, "getLocation");
         String accuracy = classified == null ? "NONE" : String.valueOf(api.call(classified, "getLocationClass"));
-        Object position = api.call(guidance, "getRoutePosition");
+        Object position = api.call(frame.route, "getPosition");
         if (location != null && position != null && (accuracy.equals("FINE") || accuracy.equals("EXTRAPOLATED"))) {
             String stamp = String.valueOf(api.call(location, "getAbsoluteTimestamp"));
             if (!stamp.equals(lastStamp)) {

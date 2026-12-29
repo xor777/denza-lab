@@ -51,8 +51,15 @@ public final class ModuleTest {
         List<Object> lanes = java.util.Collections.emptyList();
         List<Manoeuvre> manoeuvres = java.util.Collections.emptyList();
     }
-    /** A route as far as the module reads it without a hint: its id. */
-    public static class Bare { public String getRouteId() { return id; } String id = "route"; Bare() { } Bare(String id) { this.id = id; } }
+    /** A route as far as the module reads it without a hint: its id and current polyline position. */
+    public static class Bare {
+        final Object position = new Object();
+        public Object getPosition() { return position; }
+        public String getRouteId() { return id; }
+        String id = "route";
+        Bare() { }
+        Bare(String id) { this.id = id; }
+    }
     public static class Route extends Bare { public Position getRoutePosition() { return new Position(1000); } }
     public static class Navigation {
         final Automotive automotive = new Automotive();
@@ -77,12 +84,16 @@ public final class ModuleTest {
         public String getLocationClass() { return accuracy; }
         final Location location = new Location(); String accuracy = "FINE";
     }
+    public static class Manager {
+        final Guidance owner;
+        Manager(Guidance owner) { this.owner = owner; }
+        public Object route() { return owner.route; }
+    }
     public static class Guidance {
         public boolean isValid() { return true; }
-        public Object route() { return route; }
+        public Manager routeManager() { return new Manager(this); }
         public Config bgConfigurator() { return config; }
         public Object getLocation() { return location; }
-        public Object getRoutePosition() { return location == null ? null : new Object(); }
         public Object getNextManeuver() { return null; }
         public Double getNextLaneSignDistance() { return laneDistance; }
         Double laneDistance;
@@ -153,6 +164,7 @@ public final class ModuleTest {
         guidance.route=new Bare();guidance.location=new Classified();
         NavigatorSource.Frame held=source.read(guidance,true,100);
         check(held.drawMap()&&held.mode.equals("guidance")&&held.staleMs==0,"fresh guidance draws the map");
+        check(held.position == ((Bare) guidance.route).position, "position belongs to the active driving route");
         check(held.speed==5,"a fresh fix carries its speed for the camera");
         held=source.read(guidance,true,3101);
         check(held.mode.equals("guidance")&&held.staleMs==3001&&held.drawMap()&&held.point!=null,"a gap in fixes holds the picture");
